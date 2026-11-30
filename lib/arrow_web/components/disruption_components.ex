@@ -70,15 +70,16 @@ defmodule ArrowWeb.DisruptionComponents do
             patch={~p"/disruptions/#{@disruption.id}/edit"}
           >
             <.icon name="hero-pencil-solid" class="bg-primary" />
+            Edit
           </.link>
-        </div>
-        <div class="flex flex-col flex-shrink justify-end">
+
           <a
             href={~p"/api/disruption/#{@disruption.id}"}
             id="download-disruption-description"
             download={"disruption-#{@disruption.id}.json"}
           >
-            Download disruption description for GTFS Creator
+            <.icon name="hero-arrow-down-tray" class="bg-primary" />
+            Download JSON
           </a>
         </div>
       </div>
