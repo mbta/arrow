@@ -69,8 +69,7 @@ defmodule ArrowWeb.DisruptionComponents do
             class="grow-0 shrink"
             patch={~p"/disruptions/#{@disruption.id}/edit"}
           >
-            <.icon name="hero-pencil-solid" class="bg-primary" />
-            Edit
+            <.icon name="hero-pencil-solid" class="bg-primary" /> Edit
           </.link>
 
           <a
@@ -78,8 +77,7 @@ defmodule ArrowWeb.DisruptionComponents do
             id="download-disruption-description"
             download={"disruption-#{@disruption.id}.json"}
           >
-            <.icon name="hero-arrow-down-tray" class="bg-primary" />
-            Download JSON
+            <.icon name="hero-arrow-down-tray" class="bg-primary" /> Download JSON
           </a>
         </div>
       </div>
