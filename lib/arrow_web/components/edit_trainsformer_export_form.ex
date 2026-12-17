@@ -1,6 +1,5 @@
 defmodule ArrowWeb.EditTrainsformerExportForm do
   @moduledoc false
-  require Logger
   use ArrowWeb, :live_component
 
   alias Arrow.Disruptions.DisruptionV2
@@ -188,6 +187,7 @@ defmodule ArrowWeb.EditTrainsformerExportForm do
                                 end
                               }
                             />
+                            <.errors field={f_date[:service_date_days_of_week]} always_show />
                           </div>
                         </div>
                         <div class="col">

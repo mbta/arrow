@@ -215,15 +215,16 @@ defmodule Arrow.Shuttles do
     check_request = ExAws.S3.list_objects_v2(bucket, prefix: remote_path)
     {:ok, check} = apply(request_module, request_func, [check_request])
 
-    if length(check.body.contents) > 0 do
-      {:error, :already_exists}
-    else
+    if check.body.contents == [] do
       upload_request = ExAws.S3.put_object(bucket, remote_path, content)
       {:ok, _} = apply(request_module, request_func, [upload_request])
+    else
+      {:error, :already_exists}
     end
   end
 
   defp get_shape_upload_path(filename) do
+    timestamped_filename = "#{System.system_time(:second)}__#{filename}"
     prefix_env = Application.get_env(:arrow, :shape_storage_prefix_env)
     s3_prefix = Application.get_env(:arrow, :shape_storage_prefix)
 
@@ -233,7 +234,7 @@ defmodule Arrow.Shuttles do
         String.trim(username)
       end
 
-    [prefix_env, username_prefix, s3_prefix, filename]
+    [prefix_env, username_prefix, s3_prefix, timestamped_filename]
     |> Enum.reject(&is_nil/1)
     |> Path.join()
   end

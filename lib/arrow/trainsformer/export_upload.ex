@@ -6,8 +6,6 @@ defmodule Arrow.Trainsformer.ExportUpload do
   """
   alias Arrow.Gtfs.TimeHelper
 
-  require Logger
-
   use Gettext, backend: ArrowWeb.Gettext
 
   @type t :: %__MODULE__{
@@ -191,7 +189,8 @@ defmodule Arrow.Trainsformer.ExportUpload do
         validate_unique_service_ids(trips),
         validate_one_of_north_south_stations(stop_ids),
         validate_one_or_all_routes_from_one_side(trips),
-        validate_transfers(transfers, stop_times)
+        validate_transfers(transfers, stop_times),
+        validate_trips_in_stop_times(trips, stop_times)
       ]
       |> Enum.reject(&(&1 == :ok))
 
@@ -370,7 +369,9 @@ defmodule Arrow.Trainsformer.ExportUpload do
               # South Station
               "NEC-2287",
               # Foxboro
-              "FS-0049-S"
+              "FS-0049-S",
+              # Braintree
+              "MM-0109-S"
             ],
             &1
           )
@@ -387,8 +388,8 @@ defmodule Arrow.Trainsformer.ExportUpload do
       new_warning(
         :trips_missing_transfers,
         ngettext(
-          "A train trip that does not serve North Station, South Station, or Foxboro lacks a transfer.",
-          "%{count} train trips that do not serve North Station, South Station, or Foxboro lack transfers.",
+          "A train trip that does not serve North Station, South Station, Foxboro, or Braintree lacks a transfer.",
+          "%{count} train trips that do not serve North Station, South Station, Foxboro, or Braintree lack transfers.",
           MapSet.size(trips_needing_transfers_without_transfers)
         ),
         items: trips_needing_transfers_without_transfers
@@ -486,8 +487,8 @@ defmodule Arrow.Trainsformer.ExportUpload do
         new_warning(
           :missing_routes,
           ngettext(
-            "Export is missing a Southside route.",
-            "Export is missing %{count} Southside routes.",
+            "Export is missing a South-Side route. Service will be removed from this route.",
+            "Export is missing %{count} South-Side routes. Service will be removed from these routes.",
             num_southside_routes_missing
           ),
           items: southside_routes_missing
@@ -497,8 +498,8 @@ defmodule Arrow.Trainsformer.ExportUpload do
         new_warning(
           :missing_routes,
           ngettext(
-            "Export is missing a Northside route.",
-            "Export is missing %{count} Northside routes.",
+            "Export is missing a North-Side route. Service will be removed from this route.",
+            "Export is missing %{count} North-Side routes. Service will be removed from these routes.",
             num_northside_routes_missing
           ),
           items: northside_routes_missing
@@ -508,9 +509,34 @@ defmodule Arrow.Trainsformer.ExportUpload do
       true ->
         new_warning(
           :invalid_routes,
-          gettext("Multiple routes not north or southside."),
+          gettext("Multiple routes not north or south-side."),
           items: trainsformer_route_ids
         )
+    end
+  end
+
+  def validate_trips_in_stop_times(trips, stop_times) do
+    stop_time_trip_ids = MapSet.new(stop_times, & &1.trip_id)
+
+    trip_ids_missing_stop_times =
+      trips
+      |> Enum.filter(fn trip -> not MapSet.member?(stop_time_trip_ids, trip.trip_id) end)
+      |> Enum.map(& &1.trip_id)
+
+    num_trips_missing_stop_times = length(trip_ids_missing_stop_times)
+
+    if num_trips_missing_stop_times == 0 do
+      :ok
+    else
+      new_error(
+        :trips_missing_stop_times,
+        ngettext(
+          "Export contains a trip with no corresponding stop times.",
+          "Export contains %{count} trips with no corresponding stop times.",
+          num_trips_missing_stop_times
+        ),
+        items: trip_ids_missing_stop_times
+      )
     end
   end
 
@@ -532,6 +558,15 @@ defmodule Arrow.Trainsformer.ExportUpload do
   def download_from_s3(s3_path) do
     if Application.fetch_env!(:arrow, :trainsformer_export_storage_enabled?) do
       do_download(s3_path)
+    else
+      {:error, :disabled}
+    end
+  end
+
+  @spec delete_from_s3(String.t()) :: {:ok, binary() | {:error, term()}}
+  def delete_from_s3(s3_path) do
+    if Application.fetch_env!(:arrow, :trainsformer_export_storage_enabled?) do
+      do_delete(s3_path)
     else
       {:error, :disabled}
     end
@@ -645,6 +680,21 @@ defmodule Arrow.Trainsformer.ExportUpload do
     end
   end
 
+  defp do_delete(s3_path) do
+    s3_uri = URI.parse(s3_path)
+    s3_bucket = s3_uri.host
+    s3_path = s3_uri.path
+
+    delete_op = ExAws.S3.delete_object(s3_bucket, s3_path)
+
+    {mod, fun} = Application.fetch_env!(:arrow, :trainsformer_export_storage_request_fn)
+
+    case apply(mod, fun, [delete_op]) do
+      {:ok, %{body: body}} -> {:ok, body}
+      {:error, _} = error -> error
+    end
+  end
+
   defp get_upload_path(filename) do
     prefix_env = Application.get_env(:arrow, :trainsformer_export_storage_prefix_env)
     s3_prefix = Application.fetch_env!(:arrow, :trainsformer_export_storage_prefix)
@@ -675,7 +725,7 @@ defmodule Arrow.Trainsformer.ExportUpload do
         "stop_times.txt" -> :stop_times
       end
 
-    {errors, Map.put(result, data_type, rows)}
+    {errors, Map.update(result, data_type, rows, &(&1 ++ rows))}
   rescue
     e ->
       {
