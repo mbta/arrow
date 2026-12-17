@@ -73,6 +73,23 @@ defmodule Arrow.Trainsformer.ExportUploadTest do
                ]}} = data
     end
 
+    @tag export: "valid_multiple_subdirectories.zip"
+    test "extracts all data from export with multiple subdirectories", %{export: export} do
+      data =
+        ExportUpload.extract_data_from_upload(%{path: "#{@export_dir}/#{export}"})
+
+      assert {:ok,
+              {:ok,
+               %ExportUpload{
+                 zip_binary: _binary,
+                 services: [
+                   %{"name" => "SPRING2025-SOUTHSS-Weekday-66"},
+                   %{"name" => "SPRING2025-SOUTHSS-Weekend-66"}
+                 ],
+                 routes: [%{"route_id" => "CR-Foxboro"}]
+               }}} = data
+    end
+
     @tag export: "invalid_csv.zip"
     test "error on invalid csv", %{export: export} do
       data =
@@ -123,6 +140,23 @@ defmodule Arrow.Trainsformer.ExportUploadTest do
         ExportUpload.download_from_s3("s3://test-bucket/trainsformer-export-uploads/export.zip")
 
       assert {:ok, "foo"} = result
+    end
+  end
+
+  describe "delete_from_s3/1" do
+    test "delete is disabled" do
+      assert {:error, :disabled} = ExportUpload.delete_from_s3("filename")
+    end
+
+    test "deletes uploaded file" do
+      reassign_env(:trainsformer_export_storage_enabled?, true)
+
+      upload_result = ExportUpload.upload_to_s3("file content", "export.zip", "12345")
+      {:ok, path} = upload_result
+
+      delete_result = ExportUpload.delete_from_s3(path)
+
+      assert {:ok, _} = delete_result
     end
   end
 
@@ -286,7 +320,7 @@ defmodule Arrow.Trainsformer.ExportUploadTest do
   end
 
   describe "validate_one_or_all_routes_from_one_side/3" do
-    test "returns empty error route lists if all Northside routes have a trip" do
+    test "returns empty error route lists if all North-Side routes have a trip" do
       assert :ok =
                ExportUpload.validate_one_or_all_routes_from_one_side([
                  %{
@@ -312,7 +346,7 @@ defmodule Arrow.Trainsformer.ExportUploadTest do
                ])
     end
 
-    test "returns empty error route lists if exactly one Northside route has a trip" do
+    test "returns empty error route lists if exactly one North-Side route has a trip" do
       assert :ok =
                ExportUpload.validate_one_or_all_routes_from_one_side([
                  %{
@@ -338,13 +372,13 @@ defmodule Arrow.Trainsformer.ExportUploadTest do
                ])
     end
 
-    test "returns missing routes if more than one but not all Northside routes have a trip" do
+    test "returns missing routes if more than one but not all North-Side routes have a trip" do
       assert {
                :warning,
                {
                  :missing_routes,
                  {
-                   "Export is missing 2 Northside routes.",
+                   "Export is missing 2 North-Side routes. Service will be removed from these routes.",
                    [items: ["CR-Fitchburg", "CR-Lowell"]]
                  }
                }
@@ -363,13 +397,13 @@ defmodule Arrow.Trainsformer.ExportUploadTest do
                ])
     end
 
-    test "returns missing routes if more than one but not all Southside routes have a trip" do
+    test "returns missing routes if more than one but not all South-Side routes have a trip" do
       assert {
                :warning,
                {
                  :missing_routes,
                  {
-                   "Export is missing 6 Southside routes.",
+                   "Export is missing 6 South-Side routes. Service will be removed from these routes.",
                    [
                      items: [
                        "CR-Greenbush",
@@ -416,7 +450,7 @@ defmodule Arrow.Trainsformer.ExportUploadTest do
     test "returns invalid routes for multiple routes not in either side's required list" do
       assert {:warning,
               {:invalid_routes,
-               {"Multiple routes not north or southside.", [items: ["CR-Foxboro", "CR-Nowhere"]]}}} =
+               {"Multiple routes not north or south-side.", [items: ["CR-Foxboro", "CR-Nowhere"]]}}} =
                ExportUpload.validate_one_or_all_routes_from_one_side([
                  %{
                    route_id: "CR-Foxboro",
@@ -499,7 +533,7 @@ defmodule Arrow.Trainsformer.ExportUploadTest do
       assert {:warning,
               {:trips_missing_transfers,
                {
-                 "A train trip that does not serve North Station, South Station, or Foxboro lacks a transfer.",
+                 "A train trip that does not serve North Station, South Station, Foxboro, or Braintree lacks a transfer.",
                  [items: ^expected_trips_with_missing_transfers]
                }}} =
                ExportUpload.validate_transfers(
@@ -532,6 +566,220 @@ defmodule Arrow.Trainsformer.ExportUploadTest do
                      stop_id: "ER-0362",
                      stop_sequence: "20",
                      trip_id: "5678"
+                   }
+                 ]
+               )
+    end
+  end
+
+  describe "validate_trips_in_stop_times/2" do
+    test "returns ok if all trip IDs exist in stop times" do
+      assert :ok =
+               ExportUpload.validate_trips_in_stop_times(
+                 [
+                   %{
+                     service_id: "FALL 2025-NORTHWKD-Weekday-21A",
+                     route_id: "CR-Haverhill",
+                     trip_id: "ERMLTieJob-819522-265"
+                   }
+                 ],
+                 [
+                   %{
+                     departure_time: "17:35:00",
+                     arrival_time: "17:35:00",
+                     stop_id: "BNT-0000",
+                     stop_sequence: "00",
+                     trip_id: "ERMLTieJob-819522-265"
+                   },
+                   %{
+                     departure_time: "18:07:00",
+                     arrival_time: "18:07:00",
+                     stop_id: "WR-0205-02",
+                     stop_sequence: "10",
+                     trip_id: "ERMLTieJob-819522-265"
+                   },
+                   %{
+                     departure_time: "18:12:00",
+                     arrival_time: "18:12:00",
+                     stop_id: "WR-0228-02",
+                     stop_sequence: "20",
+                     trip_id: "ERMLTieJob-819522-265"
+                   },
+                   %{
+                     departure_time: "18:19:00",
+                     arrival_time: "18:19:00",
+                     stop_id: "WR-0264-02",
+                     stop_sequence: "30",
+                     trip_id: "ERMLTieJob-819522-265"
+                   },
+                   %{
+                     departure_time: "18:28:00",
+                     arrival_time: "18:28:00",
+                     stop_id: "WR-0325-01",
+                     stop_sequence: "40",
+                     trip_id: "ERMLTieJob-819522-265"
+                   },
+                   %{
+                     departure_time: "18:37:00",
+                     arrival_time: "18:37:00",
+                     stop_id: "WR-0329-01",
+                     stop_sequence: "50",
+                     trip_id: "ERMLTieJob-819522-265"
+                   }
+                 ]
+               )
+    end
+
+    test "returns an error if any trip IDs are missing from stop times" do
+      expected_trip_ids_with_missing_stop_times = ["ERMLTieJob-819522-2f65"]
+
+      assert {:error,
+              {:trips_missing_stop_times,
+               {
+                 "Export contains a trip with no corresponding stop times.",
+                 [items: ^expected_trip_ids_with_missing_stop_times]
+               }}} =
+               ExportUpload.validate_trips_in_stop_times(
+                 [
+                   %{
+                     service_id: "FALL 2025-NORTHWKD-Weekday-21A",
+                     route_id: "CR-Haverhill",
+                     trip_id: "ERMLTieJob-819522-2f65"
+                   }
+                 ],
+                 [
+                   %{
+                     departure_time: "17:35:00",
+                     arrival_time: "17:35:00",
+                     stop_id: "BNT-0000",
+                     stop_sequence: "00",
+                     trip_id: "ERMLTieJob-819522-265"
+                   },
+                   %{
+                     departure_time: "18:07:00",
+                     arrival_time: "18:07:00",
+                     stop_id: "WR-0205-02",
+                     stop_sequence: "10",
+                     trip_id: "ERMLTieJob-819522-265"
+                   },
+                   %{
+                     departure_time: "18:12:00",
+                     arrival_time: "18:12:00",
+                     stop_id: "WR-0228-02",
+                     stop_sequence: "20",
+                     trip_id: "ERMLTieJob-819522-265"
+                   },
+                   %{
+                     departure_time: "18:19:00",
+                     arrival_time: "18:19:00",
+                     stop_id: "WR-0264-02",
+                     stop_sequence: "30",
+                     trip_id: "ERMLTieJob-819522-265"
+                   },
+                   %{
+                     departure_time: "18:28:00",
+                     arrival_time: "18:28:00",
+                     stop_id: "WR-0325-01",
+                     stop_sequence: "40",
+                     trip_id: "ERMLTieJob-819522-265"
+                   },
+                   %{
+                     departure_time: "18:37:00",
+                     arrival_time: "18:37:00",
+                     stop_id: "WR-0329-01",
+                     stop_sequence: "50",
+                     trip_id: "ERMLTieJob-819522-265"
+                   }
+                 ]
+               )
+    end
+
+    test "returns an error if multiple trip IDs are missing from stop times" do
+      expected_trip_ids_with_missing_stop_times = [
+        "ERMLTieJob-819522-2f65",
+        "ERMLTieJob-819522-000"
+      ]
+
+      assert {:error,
+              {:trips_missing_stop_times,
+               {
+                 "Export contains 2 trips with no corresponding stop times.",
+                 [items: ^expected_trip_ids_with_missing_stop_times]
+               }}} =
+               ExportUpload.validate_trips_in_stop_times(
+                 [
+                   %{
+                     service_id: "FALL 2025-NORTHWKD-Weekday-21A",
+                     route_id: "CR-Haverhill",
+                     trip_id: "ERMLTieJob-819522-2f65"
+                   },
+                   %{
+                     service_id: "FALL 2025-NORTHWKD-Weekday-21A",
+                     route_id: "CR-Haverhill",
+                     trip_id: "ERMLTieJob-819522-000"
+                   },
+                   %{
+                     service_id: "FALL 2025-NORTHWKD-Weekday-21A",
+                     route_id: "CR-Haverhill",
+                     trip_id: "ERMLTieJob-819523-266"
+                   }
+                 ],
+                 [
+                   %{
+                     departure_time: "17:35:00",
+                     arrival_time: "17:35:00",
+                     stop_id: "BNT-0000",
+                     stop_sequence: "00",
+                     trip_id: "ERMLTieJob-819522-265"
+                   },
+                   %{
+                     departure_time: "18:07:00",
+                     arrival_time: "18:07:00",
+                     stop_id: "WR-0205-02",
+                     stop_sequence: "10",
+                     trip_id: "ERMLTieJob-819522-265"
+                   },
+                   %{
+                     departure_time: "18:12:00",
+                     arrival_time: "18:12:00",
+                     stop_id: "WR-0228-02",
+                     stop_sequence: "20",
+                     trip_id: "ERMLTieJob-819522-265"
+                   },
+                   %{
+                     departure_time: "18:19:00",
+                     arrival_time: "18:19:00",
+                     stop_id: "WR-0264-02",
+                     stop_sequence: "30",
+                     trip_id: "ERMLTieJob-819522-265"
+                   },
+                   %{
+                     departure_time: "18:28:00",
+                     arrival_time: "18:28:00",
+                     stop_id: "WR-0325-01",
+                     stop_sequence: "40",
+                     trip_id: "ERMLTieJob-819522-265"
+                   },
+                   %{
+                     departure_time: "18:37:00",
+                     arrival_time: "18:37:00",
+                     stop_id: "WR-0329-01",
+                     stop_sequence: "50",
+                     trip_id: "ERMLTieJob-819522-265"
+                   },
+                   %{
+                     departure_time: "17:40:00",
+                     arrival_time: "17:40:00",
+                     stop_id: "BNT-0000",
+                     stop_sequence: "00",
+                     trip_id: "ERMLTieJob-819522-001"
+                   },
+                   %{
+                     departure_time: "17:30:00",
+                     arrival_time: "17:30:00",
+                     stop_id: "WR-0329-01",
+                     stop_sequence: "00",
+                     trip_id: "ERMLTieJob-819523-266"
                    }
                  ]
                )

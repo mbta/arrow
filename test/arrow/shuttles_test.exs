@@ -17,12 +17,19 @@ defmodule Arrow.ShuttlesTest do
       coordinates: "-71.14163,42.39551 -71.14163,42.39551 -71.14163,42.39551"
     }
 
+    def fake_aws_request_for_test1(_aws_op) do
+      {:ok, %{body: %{contents: []}}}
+    end
+
     test "create_shape/1 with valid data creates a shape when shape storage is enabled" do
       reassign_env(:shape_storage_enabled?, true)
       reassign_env(:shape_storage_prefix, "prefix/#{Ecto.UUID.generate()}/")
+      reassign_env(:shape_storage_request_fn, {Arrow.ShuttlesTest, :fake_aws_request_for_test1})
+      reassign_env(:shape_storage_prefix_env, "test")
 
       assert {:ok, %Shape{} = shape} = Shuttles.create_shape(@valid_shape)
       assert shape.name == "FromPlaceAToPlaceBViaC-S"
+      assert shape.path =~ ~r/(?P<timestamp>\d+)__FromPlaceAToPlaceBViaC-S.kml$/
       Application.put_env(:arrow, :shape_storage_enabled?, false)
     end
 
@@ -165,7 +172,7 @@ defmodule Arrow.ShuttlesTest do
     end
 
     test "update_shuttle/2 with valid route data updates the shuttle route" do
-      shuttle = shuttle_fixture()
+      %Shuttle{} = shuttle = shuttle_fixture()
       [route1, route2] = shuttle.routes
       destination = unique_shuttle_route_destination()
       updated_route1 = Map.merge(route1, %{destination: destination})
@@ -182,7 +189,7 @@ defmodule Arrow.ShuttlesTest do
     end
 
     test "update_shuttle/2 with valid shape_id updates the shuttle route shape" do
-      shuttle = shuttle_fixture()
+      %Shuttle{} = shuttle = shuttle_fixture()
       routes = shuttle.routes
       first_route = List.first(routes)
       new_shape = shape_fixture()
@@ -657,7 +664,7 @@ defmodule Arrow.ShuttlesTest do
     test "raises if a stop has missing lat/lon data" do
       stop2 =
         %{stop_lat: 42.373396, stop_lon: -70.1202}
-        |> stop_fixture
+        |> stop_fixture()
         |> Map.drop([:stop_lat, :stop_lon])
 
       assert {:error, error_message} = Shuttles.get_stop_coordinates(stop2)

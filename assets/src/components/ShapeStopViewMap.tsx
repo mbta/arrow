@@ -186,18 +186,18 @@ const PolyLine = ({
   return (
     <>
       <Polyline
-        positions={shape.coordinates as LatLngExpression[]}
+        positions={shape.coordinates}
         color={color}
         key={`${keyPrefix}-line`}
       />
       <CircleMarker
-        center={start as LatLngExpression}
+        center={start}
         pathOptions={{ color }}
         radius={10}
         key={`${keyPrefix}-line-start`}
       />
       <CircleMarker
-        center={end as LatLngExpression}
+        center={end}
         pathOptions={{ color, fillColor: color, fillOpacity: 1.0 }}
         radius={10}
         key={`${keyPrefix}-line-end`}
