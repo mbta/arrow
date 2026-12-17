@@ -1,6 +1,5 @@
 defmodule ArrowWeb.EditTrainsformerExportForm do
   @moduledoc false
-  require Logger
   use ArrowWeb, :live_component
 
   alias Arrow.Disruptions.DisruptionV2
@@ -188,6 +187,7 @@ defmodule ArrowWeb.EditTrainsformerExportForm do
                                 end
                               }
                             />
+                            <.errors field={f_date[:service_date_days_of_week]} always_show />
                           </div>
                         </div>
                         <div class="col">
@@ -398,6 +398,13 @@ defmodule ArrowWeb.EditTrainsformerExportForm do
 
   @impl true
   def handle_event("validate", %{"export" => export_params}, socket) do
+    uploaded_file_routes = socket.assigns.uploaded_file_routes
+
+    export_params =
+      if is_nil(uploaded_file_routes),
+        do: export_params,
+        else: Map.put(export_params, "routes", uploaded_file_routes)
+
     form =
       socket.assigns.export
       |> Trainsformer.change_export(export_params)

@@ -1,6 +1,6 @@
-ARG ELIXIR_VERSION=1.18.1
-ARG ERLANG_VERSION=27.2
-ARG DEBIAN_VERSION=bullseye-20241223
+ARG ELIXIR_VERSION=1.20.5
+ARG ERLANG_VERSION=29.2
+ARG DEBIAN_VERSION=trixie-20261123
 
 FROM hexpm/elixir:$ELIXIR_VERSION-erlang-$ERLANG_VERSION-debian-$DEBIAN_VERSION AS elixir-builder
 
@@ -14,14 +14,14 @@ RUN mix local.hex --force && \
   mix local.rebar --force
 
 ADD \
-  --checksum=sha256:e5bb2084ccf45087bda1c9bffdea0eb15ee67f0b91646106e466714f9de3c7e3 \
+  --checksum=sha256:90a6f1a7978a1b1b096dca6c57511ca48d3b8cf052f8e704baf358f34ea2f21b \
   https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem \
   /root/aws-cert-bundle.pem
 
 # Instructions from:
 # https://github.com/nodesource/distributions#debian-versions
 
-ARG NODE_MAJOR=20
+ARG NODE_MAJOR=24
 
 RUN mkdir -p /etc/apt/keyrings && \
   curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg
@@ -62,7 +62,7 @@ FROM debian:$DEBIAN_VERSION
 
 RUN apt-get update --allow-releaseinfo-change && \
   apt-get install -y --no-install-recommends \
-  libssl1.1 libsctp1 curl ca-certificates && \
+  libssl3 libsctp1 curl ca-certificates && \
   rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

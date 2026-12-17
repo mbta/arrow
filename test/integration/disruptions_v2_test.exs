@@ -41,6 +41,29 @@ defmodule Arrow.Integration.DisruptionsV2Test do
     |> assert_text("N/A")
   end
 
+  feature "shows start and end dates for CR disruptions with a trainsformer export", %{
+    session: session
+  } do
+    disruption_v2_cr_fixture()
+
+    today = Calendar.strftime(DateTime.utc_now(), "%m/%d/%y")
+
+    session
+    |> visit("/")
+    |> click(link("include past"))
+    |> assert_text(today)
+    |> assert_text(today)
+  end
+
+  feature "shows CR disruption in calendar view", %{session: session} do
+    disruption_v2_cr_fixture()
+
+    session
+    |> visit("/")
+    |> click(link("⬒ calendar view"))
+    |> assert_text("cr disruption")
+  end
+
   defp create_disruption(limit_attrs, replacement_service_attrs) do
     disruption_v2 = disruption_v2_fixture()
     limit = limit_fixture(Map.put_new(limit_attrs, :disruption_id, disruption_v2.id))

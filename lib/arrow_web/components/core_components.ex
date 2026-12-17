@@ -226,7 +226,7 @@ defmodule ArrowWeb.CoreComponents do
   """
   attr :type, :string, default: nil
   attr :class, :string, default: nil
-  attr :rest, :global, include: ~w(disabled form name value)
+  attr :rest, :global, include: ~w(disabled form name value target)
 
   slot :inner_block, required: true
 
@@ -239,7 +239,7 @@ defmodule ArrowWeb.CoreComponents do
   end
 
   attr :class, :string, default: nil
-  attr :rest, :global, include: ~w(href data-confirm)
+  attr :rest, :global, include: ~w(href data-confirm target)
   slot :inner_block, required: true
 
   def link_button(assigns) do
@@ -340,6 +340,7 @@ defmodule ArrowWeb.CoreComponents do
     ~H"""
     <div class="mt-1">
       <div class="grid grid-cols-2 gap-1 text-sm items-baseline">
+        <input type="hidden" name={@name} value="" />
         <div :for={{label, value} <- @options}>
           <label for={"#{@name}-#{value}"}>
             <input

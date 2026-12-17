@@ -5,7 +5,7 @@ defmodule Arrow.MixProject do
     [
       app: :arrow,
       version: "0.1.0",
-      elixir: "~> 1.18",
+      elixir: "~> 1.20",
       elixirc_paths: elixirc_paths(Mix.env()),
       compilers: [:phoenix_live_view] ++ Mix.compilers(),
       start_permanent: Mix.env() == :prod,
@@ -16,13 +16,17 @@ defmodule Arrow.MixProject do
         plt_add_apps: [:mix],
         plt_add_deps: :app_tree,
         flags: [
+          :no_opaque,
           :unmatched_returns
         ]
       ],
-      preferred_cli_env: ["test.integration": :test],
       test_coverage: [tool: LcovEx, ignore_paths: ["deps/"]],
       listeners: [Phoenix.CodeReloader]
     ]
+  end
+
+  def cli do
+    [preferred_envs: ["test.integration": :test]]
   end
 
   # Configuration for the OTP application.
@@ -46,7 +50,7 @@ defmodule Arrow.MixProject do
     [
       {:excellent_migrations, "~> 0.1", only: [:dev, :test], runtime: false},
       {:typed_ecto_schema, "~> 0.4.3"},
-      {:ex_doc, "~> 0.38.3", only: :dev, runtime: false, warn_if_outdated: true},
+      {:ex_doc, "~> 0.40.4", only: :dev, runtime: false, warn_if_outdated: true},
       {:configparser_ex, "~> 5.0", only: :dev},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:csv, "~> 3.2"},
@@ -56,14 +60,14 @@ defmodule Arrow.MixProject do
       {:esbuild, "~> 0.2", runtime: Mix.env() == :dev},
       {:ex_aws_rds, "~> 2.0"},
       {:ex_aws_secretsmanager, "~> 2.0"},
-      {:ex_aws, "~> 2.1"},
-      {:ex_aws_s3, "~> 2.1"},
+      {:ex_aws, "~> 2.7"},
+      {:ex_aws_s3, "~> 2.5"},
       {:sweet_xml, "~> 0.7.4"},
       {:ex_machina, "~> 2.8", only: :test},
       {:gettext, "~> 1.0"},
-      {:guardian, "~> 2.0"},
-      {:hackney, "~> 1.21"},
-      {:httpoison, "~> 2.2"},
+      {:guardian, "~> 2.5"},
+      {:hackney, "~> 4.9"},
+      {:httpoison, "~> 3.0"},
       {:ja_serializer, "~> 0.18.0"},
       {:jason, "~> 1.0"},
       {:live_select, "~> 1.7.0"},
@@ -76,22 +80,22 @@ defmodule Arrow.MixProject do
       {:phoenix_html, "~> 4.0"},
       {:phoenix_html_helpers, "~> 1.0"},
       {:phoenix_live_react, "~> 0.6"},
-      {:phoenix_live_view, "~> 1.1.2"},
+      {:phoenix_live_view, "~> 1.2.18"},
       {:phoenix_live_dashboard, "~> 0.7"},
       {:phoenix_pubsub, "~> 2.0"},
-      {:phoenix, "~> 1.8.0"},
-      {:plug_cowboy, "~> 2.1"},
+      {:phoenix, "~> 1.8.6"},
+      {:plug_cowboy, "~> 2.9"},
       {:telemetry, "~> 1.2", override: true},
       {:telemetry_poller, "~> 1.1"},
       {:telemetry_metrics, "~> 1.0"},
       {:postgrex, ">= 0.0.0"},
       # If react_phoenix changes, check assets/src/ReactPhoenix.js, too
       {:react_phoenix, git: "https://github.com/mbta/react-phoenix.git"},
-      {:tzdata, "~> 1.1"},
+      {:tzdata, "~> 1.2"},
       {:ueberauth_oidcc, "~> 0.4.0"},
       {:ueberauth, "~> 0.10"},
-      {:wallaby, "~> 0.30", runtime: false, only: :test},
-      {:sentry, "~> 10.7"},
+      {:wallaby, "~> 0.31", runtime: false, only: :test},
+      {:sentry, "~> 14.0"},
       {:tailwind, "~> 0.2", runtime: Mix.env() == :dev},
       {:heroicons,
        github: "tailwindlabs/heroicons",
