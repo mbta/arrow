@@ -52,8 +52,7 @@ defmodule ArrowWeb.DisruptionComponents do
           <span
             class="m-icon m-icon-sm mr-1"
             style={"background-image: url('#{Map.get(@icon_paths, @disruption.mode)}');"}
-          >
-          </span>
+          ></span>
           {mode_labels()[@disruption.mode]}
         </p>
       </div>

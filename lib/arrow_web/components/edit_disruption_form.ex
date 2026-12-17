@@ -90,8 +90,7 @@ defmodule ArrowWeb.EditDisruptionForm do
               <span
                 class="m-icon m-icon-sm mr-1"
                 style={"background-image: url('#{Map.get(@icon_paths, value)}');"}
-              >
-              </span>
+              ></span>
               {mode}
             </label>
           </div>
