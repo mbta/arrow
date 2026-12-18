@@ -743,8 +743,7 @@ defmodule ArrowWeb.DisruptionComponents do
           navigate={~p"/disruptions/#{id}"}
           class="alert-link"
         >#{id}</.link>
-      <% end %>. Overlapping disruptions may be applied in an arbitrary order, which can produce
-      unexpected service.
+      <% end %>
     </aside>
     """
   end
