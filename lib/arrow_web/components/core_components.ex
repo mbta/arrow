@@ -226,7 +226,7 @@ defmodule ArrowWeb.CoreComponents do
   """
   attr :type, :string, default: nil
   attr :class, :string, default: nil
-  attr :rest, :global, include: ~w(disabled form name value)
+  attr :rest, :global, include: ~w(disabled form name value target)
 
   slot :inner_block, required: true
 
@@ -239,7 +239,7 @@ defmodule ArrowWeb.CoreComponents do
   end
 
   attr :class, :string, default: nil
-  attr :rest, :global, include: ~w(href data-confirm)
+  attr :rest, :global, include: ~w(href data-confirm target)
   slot :inner_block, required: true
 
   def link_button(assigns) do
@@ -340,6 +340,7 @@ defmodule ArrowWeb.CoreComponents do
     ~H"""
     <div class="mt-1">
       <div class="grid grid-cols-2 gap-1 text-sm items-baseline">
+        <input type="hidden" name={@name} value="" />
         <div :for={{label, value} <- @options}>
           <label for={"#{@name}-#{value}"}>
             <input
@@ -452,6 +453,37 @@ defmodule ArrowWeb.CoreComponents do
     """
   end
 
+  @doc """
+  Utility for showing errors on a `Phoenix.HTML.Form`
+
+  Takes a form field as `field` and renders [`<.error>`](`error/1`) for each error
+
+      <.errors field={@form[:services]} />
+
+  Can specify `always_show` to always show errors regardless of if the
+  field is considered "used" by `Phoenix.Component`
+
+      <.errors field={@form[:services]} always_show />
+  """
+  attr :field, Phoenix.HTML.FormField,
+    doc: "a form field struct retrieved from the form, for example: `@form[:email]`"
+
+  attr :always_show, :boolean,
+    default: false,
+    doc: "a flag that forces any errors to be displayed regardless of it's used state"
+
+  def errors(%{field: field, always_show: show?} = assigns) do
+    errors =
+      if(Phoenix.Component.used_input?(field) or show?, do: field.errors, else: [])
+
+    assigns =
+      assign(assigns, errors: Enum.map(errors, &translate_error(&1)))
+
+    ~H"""
+    <.error :for={msg <- @errors} class="d-block alert alert-danger">{msg}</.error>
+    """
+  end
+
   def custom_normalize_value("text", value) when is_map(value) do
     iodata = Jason.encode_to_iodata!(value)
     Phoenix.HTML.Form.normalize_value("text", iodata)
@@ -558,6 +590,7 @@ defmodule ArrowWeb.CoreComponents do
 
   attr :shuttle, :any, required: true, doc: "Currently selected shuttle, if any"
   attr :only_approved?, :boolean, default: false
+  attr :only_archived?, :boolean, default: false
 
   attr :label, :string, default: "Stop ID"
   attr :class, :string, default: nil
@@ -575,6 +608,7 @@ defmodule ArrowWeb.CoreComponents do
       field={@field}
       shuttle={@shuttle}
       only_approved?={@only_approved?}
+      only_archived?={@only_archived?}
       class={@class}
     />
     """

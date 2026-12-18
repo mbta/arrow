@@ -48,7 +48,11 @@ defmodule Arrow.Shuttles.Route do
       end
 
     changeset
-    |> then(&if error, do: add_error(&1, :shape_id, error), else: &1)
+    |> then(
+      &if error,
+        do: add_error(&1, :shape_id, "Error getting shape data: %{error}", error: inspect(error)),
+        else: &1
+    )
     |> cast_assoc(:route_stops,
       with: &Arrow.Shuttles.RouteStop.changeset(&1, &2, coordinates),
       sort_param: :route_stops_sort,
@@ -59,15 +63,9 @@ defmodule Arrow.Shuttles.Route do
   end
 
   defp get_route_shape(route_changeset) do
-    case get_field(route_changeset, :shape) do
-      %Shuttles.Shape{} = shape ->
-        shape
-
-      nil ->
-        case get_field(route_changeset, :shape_id) do
-          nil -> nil
-          shape_id -> Repo.get(Shuttles.Shape, shape_id)
-        end
+    case get_field(route_changeset, :shape_id) do
+      nil -> nil
+      shape_id -> Repo.get(Shuttles.Shape, shape_id)
     end
   end
 
@@ -91,6 +89,17 @@ defmodule Arrow.Shuttles.Route do
 
       error ->
         error
+    end
+  end
+
+  @spec get_shape_uri(t) :: String.t()
+  def get_shape_uri(shape) do
+    enabled? = Application.get_env(:arrow, :shape_storage_enabled?)
+
+    if enabled? do
+      Path.join(["s3://", shape.bucket, shape.path])
+    else
+      "disabled"
     end
   end
 end

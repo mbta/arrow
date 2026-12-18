@@ -16,7 +16,7 @@ defmodule Arrow.DisruptionsFixtures do
       |> Enum.into(%{
         title: "get disrupted bro",
         mode: "subway",
-        is_active: true,
+        status: :approved,
         description: "very disruptive",
         limits: [],
         replacement_services: []
@@ -51,5 +51,50 @@ defmodule Arrow.DisruptionsFixtures do
       |> Arrow.Disruptions.create_replacement_service()
 
     replacement_service
+  end
+
+  @doc """
+  Generate a disruption_v2 for CR.
+  """
+  def disruption_v2_cr_fixture(attrs \\ %{}) do
+    {:ok, disruption_v2} =
+      attrs
+      |> Enum.into(%{
+        title: "cr disruption",
+        mode: "commuter_rail",
+        status: :approved,
+        description: "super disruptive",
+        limits: [],
+        replacement_services: [],
+        trainsformer_exports: [
+          %{
+            s3_path: "s3://mbta-arrow/test/trainsformer-export-uploads/export.zip",
+            routes: [%{route_id: "CR-Worcester"}],
+            services: [
+              %{
+                name: "SPRING2025-SOUTHSS-Weekend-31A",
+                service_dates: [
+                  %{
+                    "service_date_days_of_week" => [
+                      "sunday",
+                      "monday",
+                      "tuesday",
+                      "wednesday",
+                      "thursday",
+                      "friday",
+                      "saturday"
+                    ],
+                    "start_date" => Calendar.strftime(DateTime.utc_now(), "%Y-%m-%d"),
+                    "end_date" => Calendar.strftime(DateTime.utc_now(), "%Y-%m-%d")
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      })
+      |> Arrow.Disruptions.create_disruption_v2()
+
+    disruption_v2
   end
 end

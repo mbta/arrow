@@ -230,7 +230,7 @@ defmodule Arrow.Disruptions do
   def get_limits_in_date_range(start_date, end_date) do
     from(l in Limit,
       join: d in assoc(l, :disruption),
-      where: d.is_active == true,
+      where: d.status == :approved,
       where: l.start_date <= ^end_date and l.end_date >= ^start_date,
       preload: [
         :disruption,
@@ -383,7 +383,8 @@ defmodule Arrow.Disruptions do
   def start_end_dates(%DisruptionV2{
         limits: limits,
         replacement_services: replacement_services,
-        hastus_exports: hastus_exports
+        hastus_exports: hastus_exports,
+        trainsformer_exports: trainsformer_exports
       }) do
     hastus_service_dates =
       Enum.flat_map(hastus_exports, fn export ->
@@ -392,16 +393,22 @@ defmodule Arrow.Disruptions do
         |> Enum.flat_map(& &1.service_dates)
       end)
 
-    if limits == [] and replacement_services == [] and hastus_service_dates == [] do
+    trainsformer_service_dates =
+      Enum.flat_map(trainsformer_exports, fn export ->
+        Enum.flat_map(export.services, & &1.service_dates)
+      end)
+
+    if limits == [] and replacement_services == [] and hastus_service_dates == [] and
+         trainsformer_service_dates == [] do
       {nil, nil}
     else
       min_date =
-        (limits ++ replacement_services ++ hastus_service_dates)
+        (limits ++ replacement_services ++ hastus_service_dates ++ trainsformer_service_dates)
         |> Enum.map(& &1.start_date)
         |> Enum.min(Date, fn -> ~D[9999-12-31] end)
 
       max_date =
-        (limits ++ replacement_services ++ hastus_service_dates)
+        (limits ++ replacement_services ++ hastus_service_dates ++ trainsformer_service_dates)
         |> Enum.map(& &1.end_date)
         |> Enum.max(Date, fn -> ~D[0000-01-01] end)
 

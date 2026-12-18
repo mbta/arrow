@@ -7,7 +7,7 @@ defmodule ArrowWeb.API.TrainsformerServiceScheduleControllerTest do
   describe "GET /api/trainsformer-trainsformer-service-schedules" do
     @tag :authenticated
     test "returns exports and their trainsformer services for active disruptions", %{conn: conn} do
-      inactive_disruption = insert(:disruption_v2, mode: :commuter_rail, is_active: false)
+      inactive_disruption = insert(:disruption_v2, mode: :commuter_rail, status: :pending)
 
       _inactive_trainsformer_export =
         export_fixture(%{
@@ -22,7 +22,7 @@ defmodule ArrowWeb.API.TrainsformerServiceScheduleControllerTest do
           ]
         })
 
-      out_of_range_disruption = insert(:disruption_v2, mode: :commuter_rail, is_active: true)
+      out_of_range_disruption = insert(:disruption_v2, mode: :commuter_rail, status: :approved)
 
       _out_of_range_trainsformer_export =
         export_fixture(%{
@@ -37,7 +37,7 @@ defmodule ArrowWeb.API.TrainsformerServiceScheduleControllerTest do
           ]
         })
 
-      disruption = insert(:disruption_v2, mode: :commuter_rail, is_active: true)
+      disruption = insert(:disruption_v2, mode: :commuter_rail, status: :approved)
 
       trainsformer_export =
         export_fixture(%{
@@ -46,8 +46,16 @@ defmodule ArrowWeb.API.TrainsformerServiceScheduleControllerTest do
             %{
               name: "test-service-1",
               service_dates: [
-                %{start_date: ~D[2025-03-22], end_date: ~D[2025-03-23]},
-                %{start_date: ~D[2025-03-29], end_date: ~D[2025-03-30]}
+                %{
+                  start_date: ~D[2025-03-22],
+                  end_date: ~D[2025-03-23],
+                  service_date_days_of_week: [%{day_name: "monday"}]
+                },
+                %{
+                  start_date: ~D[2025-03-29],
+                  end_date: ~D[2025-03-30],
+                  service_date_days_of_week: [%{day_name: "monday"}]
+                }
               ]
             }
           ],
@@ -77,7 +85,11 @@ defmodule ArrowWeb.API.TrainsformerServiceScheduleControllerTest do
                    "service_id" => service.id,
                    "service_name" => "test-service-1",
                    "date_ranges" => [
-                     %{"start_date" => "2025-03-29", "end_date" => "2025-03-30"}
+                     %{
+                       "start_date" => "2025-03-29",
+                       "end_date" => "2025-03-30",
+                       "days_of_week" => [%{"day_name" => "monday"}]
+                     }
                    ]
                  }
                ],

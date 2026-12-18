@@ -41,11 +41,9 @@ defmodule ArrowWeb.DisruptionComponents do
         </div>
         <div class="w-50">
           <h4>Approval Status</h4>
-          <%= if @disruption.is_active do %>
-            <p>Approved</p>
-          <% else %>
-            <p>Pending</p>
-          <% end %>
+          <p>
+            {status_labels()[@disruption.status]}
+          </p>
         </div>
       </div>
       <div class="w-full">
@@ -54,8 +52,7 @@ defmodule ArrowWeb.DisruptionComponents do
           <span
             class="m-icon m-icon-sm mr-1"
             style={"background-image: url('#{Map.get(@icon_paths, @disruption.mode)}');"}
-          >
-          </span>
+          ></span>
           {mode_labels()[@disruption.mode]}
         </p>
       </div>
@@ -71,8 +68,16 @@ defmodule ArrowWeb.DisruptionComponents do
             class="grow-0 shrink"
             patch={~p"/disruptions/#{@disruption.id}/edit"}
           >
-            <.icon name="hero-pencil-solid" class="bg-primary" />
+            <.icon name="hero-pencil-solid" class="bg-primary" /> Edit
           </.link>
+
+          <a
+            href={~p"/api/disruption/#{@disruption.id}"}
+            id="download-disruption-description"
+            download={"disruption-#{@disruption.id}.json"}
+          >
+            <.icon name="hero-arrow-down-tray" class="bg-primary" /> Download JSON
+          </a>
         </div>
       </div>
     </div>
@@ -723,6 +728,26 @@ defmodule ArrowWeb.DisruptionComponents do
         {format_day_name_short(dow)}
       </span>
     </div>
+    """
+  end
+
+  attr :type, :atom, required: true, values: [:error, :warning]
+  slot :inner_block, required: true
+
+  def upload_alert(assigns) do
+    assigns =
+      assign(assigns,
+        alert_type:
+          case assigns[:type] do
+            :error -> "alert-danger"
+            :warning -> "alert-warning"
+          end
+      )
+
+    ~H"""
+    <ArrowWeb.CoreComponents.error class={"d-block alert #{@alert_type}"}>
+      {render_slot(@inner_block)}
+    </ArrowWeb.CoreComponents.error>
     """
   end
 end
