@@ -1,6 +1,7 @@
 defmodule ArrowWeb.DisruptionV2Controller do
   use ArrowWeb, :controller
 
+  alias Arrow.Disruptions
   alias ArrowWeb.DisruptionV2Controller.{Filters, Index}
   alias ArrowWeb.Plug.Authorize
   alias Plug.Conn
@@ -16,6 +17,7 @@ defmodule ArrowWeb.DisruptionV2Controller do
     render(conn, "index.html",
       user: conn.assigns.current_user,
       disruptions: disruptions,
+      overlaps: Disruptions.list_overlaps(),
       filters: filters
     )
   end

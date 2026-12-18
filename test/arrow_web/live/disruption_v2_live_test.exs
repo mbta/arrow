@@ -3,6 +3,7 @@ defmodule ArrowWeb.DisruptionV2LiveTest do
 
   import Phoenix.LiveViewTest
   import Arrow.{DisruptionsFixtures, LimitsFixtures, ShuttlesFixtures}
+  import Arrow.Factory
 
   alias Arrow.Disruptions.DisruptionV2
 
@@ -361,6 +362,52 @@ defmodule ArrowWeb.DisruptionV2LiveTest do
              |> LazyHTML.attribute("value")
              |> List.first() ==
                "#{limit.end_date}"
+    end
+  end
+
+  describe "Overlap warning" do
+    @tag :authenticated_admin
+    test "is shown when the disruption overlaps another", %{conn: conn} do
+      [a, b] = insert_overlapping_hastus_disruptions(["Overlap A", "Overlap B"])
+
+      {:ok, live, _html} = live(conn, ~p"/disruptions/#{a.id}")
+
+      assert has_element?(live, "#overlap-warning", "This disruption overlaps with")
+      assert has_element?(live, "#overlap-#{b.id}", "##{b.id}")
+    end
+
+    @tag :authenticated_admin
+    test "is not shown when the disruption doesn't overlap another", %{conn: conn} do
+      disruption = disruption_v2_fixture()
+
+      {:ok, live, _html} = live(conn, ~p"/disruptions/#{disruption.id}")
+
+      refute has_element?(live, "#overlap-warning")
+    end
+  end
+
+  defp insert_overlapping_hastus_disruptions(titles) do
+    line = insert(:gtfs_line, long_name: "Orange Line")
+
+    for title <- titles do
+      disruption = insert(:disruption_v2, title: title, mode: :subway)
+
+      insert(:hastus_export,
+        disruption: disruption,
+        line: line,
+        services: [
+          build(:hastus_service,
+            service_dates: [
+              build(:hastus_service_date,
+                start_date: Date.utc_today(),
+                end_date: Date.utc_today()
+              )
+            ]
+          )
+        ]
+      )
+
+      disruption
     end
   end
 end

@@ -37,7 +37,17 @@
           </a>
         </td>
 
-        <td class="col-lg-3"><b>{disruption.title}</b></td>
+        <td class="col-lg-3">
+          <b>{disruption.title}</b>
+          <%= if overlaps = @overlaps[disruption.id] do %>
+            <div id={"overlap-warning-#{disruption.id}"} class="small mt-1">
+              <.icon name="hero-exclamation-triangle-solid" class="text-warning" /> Overlaps with
+              <%= for {id, i} <- Enum.with_index(overlaps) do %>
+                {if i > 0, do: ", "}<a href={~p"/disruptions/#{id}"}>#{id}</a>
+              <% end %>
+            </div>
+          <% end %>
+        </td>
 
         <td class="col-lg-3">
           <%= for limit <- limits(disruption) do %>

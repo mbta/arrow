@@ -236,4 +236,54 @@ defmodule ArrowWeb.DisruptionV2ControllerTest do
       assert resp =~ "Beta"
     end
   end
+
+  describe "index/2 overlap warnings" do
+    @tag :authenticated
+    test "warns about disruptions that overlap with others", %{conn: conn} do
+      [a, b] = insert_overlapping_hastus_disruptions(["Overlap A", "Overlap B"])
+      unrelated = insert(:disruption_v2, title: "Unrelated")
+
+      resp = conn |> get(~p"/") |> html_response(200)
+
+      assert resp =~ "overlap-summary"
+      assert resp =~ "2 disruptions overlap with other disruptions"
+      assert resp =~ "overlap-warning-#{a.id}"
+      assert resp =~ "overlap-warning-#{b.id}"
+      refute resp =~ "overlap-warning-#{unrelated.id}"
+    end
+
+    @tag :authenticated
+    test "shows no warning when nothing overlaps", %{conn: conn} do
+      insert(:disruption_v2, title: "Lonely disruption")
+
+      resp = conn |> get(~p"/") |> html_response(200)
+
+      refute resp =~ "overlap-summary"
+    end
+  end
+
+  defp insert_overlapping_hastus_disruptions(titles) do
+    line = insert(:gtfs_line, long_name: "Orange Line")
+
+    for title <- titles do
+      disruption = insert(:disruption_v2, title: title, mode: :subway)
+
+      insert(:hastus_export,
+        disruption: disruption,
+        line: line,
+        services: [
+          build(:hastus_service,
+            service_dates: [
+              build(:hastus_service_date,
+                start_date: Date.utc_today(),
+                end_date: Date.utc_today()
+              )
+            ]
+          )
+        ]
+      )
+
+      disruption
+    end
+  end
 end
