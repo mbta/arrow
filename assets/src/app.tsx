@@ -18,7 +18,7 @@ declare global {
   interface Window {
     liveSocket: LiveSocket
     Components: {
-      [name: string]: (props: any) => JSX.Element
+      [name: string]: (props: any) => React.JSX.Element
     }
   }
 }

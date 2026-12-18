@@ -1,5 +1,16 @@
 import React from "react"
-import ReactDOM from "react-dom"
+import { createRoot } from "react-dom/client"
+
+const roots = new WeakMap()
+
+const getRoot = function (target) {
+  let root = roots.get(target)
+  if (!root) {
+    root = createRoot(target)
+    roots.set(target, root)
+  }
+  return root
+}
 
 const render = function (
   el,
@@ -17,7 +28,7 @@ const render = function (
     props = { ...props, ...additionalProps }
   }
   const reactElement = React.createElement(componentClass, props)
-  ReactDOM.render(reactElement, target)
+  getRoot(target).render(reactElement)
   return props
 }
 
@@ -75,7 +86,11 @@ const LiveReact = {
 
   destroyed() {
     const { target } = this
-    ReactDOM.unmountComponentAtNode(target)
+    const root = roots.get(target)
+    if (root) {
+      root.unmount()
+      roots.delete(target)
+    }
   },
 }
 
