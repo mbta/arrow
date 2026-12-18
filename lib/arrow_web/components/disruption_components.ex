@@ -731,6 +731,24 @@ defmodule ArrowWeb.DisruptionComponents do
     """
   end
 
+  attr :overlaps, :list, required: true, doc: "IDs of overlapping disruptions"
+
+  def overlap_warning(assigns) do
+    ~H"""
+    <aside :if={@overlaps != []} id="overlap-warning" role="alert" class="alert alert-warning">
+      <.icon name="hero-exclamation-triangle-solid" /> This disruption overlaps with
+      <%= for {id, i} <- Enum.with_index(@overlaps) do %>
+        {if i > 0, do: ", "}<.link
+          id={"overlap-#{id}"}
+          navigate={~p"/disruptions/#{id}"}
+          class="alert-link"
+        >#{id}</.link>
+      <% end %>. Overlapping disruptions may be applied in an arbitrary order, which can produce
+      unexpected service.
+    </aside>
+    """
+  end
+
   attr :type, :atom, required: true, values: [:error, :warning]
   slot :inner_block, required: true
 

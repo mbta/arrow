@@ -74,6 +74,18 @@
   </div>
 </div>
 
+<% overlapping_count = Enum.count(@disruptions, &Map.has_key?(@overlaps, &1.id)) %>
+<div :if={overlapping_count > 0} class="row">
+  <div class="col">
+    <aside id="overlap-summary" role="alert" class="alert alert-warning">
+      <.icon name="hero-exclamation-triangle-solid" />
+      {overlapping_count} {if overlapping_count == 1,
+        do: "disruption overlaps",
+        else: "disruptions overlap"} with other disruptions. Overlapping disruptions may be applied in an arbitrary order, which can produce unexpected service.
+    </aside>
+  </div>
+</div>
+
 <div class="row">
   <div class="col">
     <%= if Filters.calendar?(@filters) do %>
@@ -81,7 +93,7 @@
         {react_component("Components.DisruptionCalendar", DCalendar.props(@disruptions))}
       </div>
     <% else %>
-      <._table conn={@conn} disruptions={@disruptions} filters={@filters} />
+      <._table conn={@conn} disruptions={@disruptions} overlaps={@overlaps} filters={@filters} />
     <% end %>
   </div>
 </div>
