@@ -92,7 +92,7 @@ defmodule Arrow.MixProject do
       # If react_phoenix changes, check assets/src/ReactPhoenix.js, too
       {:react_phoenix, git: "https://github.com/mbta/react-phoenix.git"},
       {:tzdata, "~> 1.2"},
-      {:ueberauth_oidcc, "~> 0.4.0"},
+      {:ueberauth_oidcc, "~> 0.5.0"},
       {:ueberauth, "~> 0.10"},
       {:wallaby, "~> 0.31", runtime: false, only: :test},
       {:sentry, "~> 14.0"},
