@@ -1,5 +1,7 @@
 import React, { useState } from "react"
-import ReactDatePicker, { ReactDatePickerProps } from "react-datepicker"
+import ReactDatePicker, {
+  DatePickerProps as ReactDatePickerProps,
+} from "react-datepicker"
 
 /* Convert a local `Date` to an ISO date string */
 const encodeDate = (date: Date | null): string | null => {
@@ -16,8 +18,16 @@ const parseDate = (date: string | null): Date | null => {
   return new Date(`${date}T00:00:00`)
 }
 
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
+  ? Omit<T, K>
+  : never
+type DistributiveExtract<T, U> = T extends U ? T : never
+type SingleDatePickerProps = DistributiveExtract<
+  ReactDatePickerProps,
+  { selectsRange?: false; selectsMultiple?: false }
+>
 type Omitted = "excludeDates" | "onChange" | "selected"
-interface DatePickerProps extends Omit<ReactDatePickerProps, Omitted> {
+type DatePickerProps = DistributiveOmit<SingleDatePickerProps, Omitted> & {
   excludeDates?: string[]
   onChange?: (value: string | null) => void
   selected?: string | null
@@ -41,7 +51,7 @@ const DatePicker = ({
   onChange,
   selected,
   ...props
-}: DatePickerProps): JSX.Element => {
+}: DatePickerProps): React.JSX.Element => {
   const externalSelected = selected ? parseDate(selected) : null
   const [internalSelected, setInternalSelected] = useState(externalSelected)
   const inputValue = encodeDate(onChange ? externalSelected : internalSelected)
@@ -54,7 +64,7 @@ const DatePicker = ({
         excludeDates={
           excludeDates ? (excludeDates.map(parseDate) as Date[]) : []
         }
-        onChange={(date) => {
+        onChange={(date: Date | null) => {
           if (onChange) {
             onChange(encodeDate(date))
           } else {
