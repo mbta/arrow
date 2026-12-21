@@ -24,6 +24,8 @@ defmodule ArrowWeb.DisruptionV2ViewLive do
 
     <hr />
 
+    <DisruptionComponents.overlap_warning overlaps={@overlaps} />
+
     <h2>Disruption</h2>
     <div>
       <%= if @disruption == @editing do %>
@@ -105,7 +107,7 @@ defmodule ArrowWeb.DisruptionV2ViewLive do
 
         {:noreply,
          socket
-         |> assign(:disruption, disruption)
+         |> assign_disruption(disruption)
          |> put_flash(:info, "Limit deleted successfully")}
 
       {:error, %Ecto.Changeset{} = _changeset} ->
@@ -127,7 +129,7 @@ defmodule ArrowWeb.DisruptionV2ViewLive do
 
       {:noreply,
        socket
-       |> assign(:disruption, disruption)
+       |> assign_disruption(disruption)
        |> put_flash(:info, "Export deleted successfully")}
     else
       {:error, %Ecto.Changeset{} = _changeset} ->
@@ -152,7 +154,7 @@ defmodule ArrowWeb.DisruptionV2ViewLive do
 
       {:noreply,
        socket
-       |> assign(:disruption, disruption)
+       |> assign_disruption(disruption)
        |> put_flash(:info, "Export deleted successfully")}
     else
       {:error, %Ecto.Changeset{} = _changeset} ->
@@ -181,7 +183,7 @@ defmodule ArrowWeb.DisruptionV2ViewLive do
 
         {:noreply,
          socket
-         |> assign(:disruption, disruption)
+         |> assign_disruption(disruption)
          |> put_flash(:info, "Replacement service deleted successfully")}
 
       {:error, %Ecto.Changeset{} = _changeset} ->
@@ -189,11 +191,17 @@ defmodule ArrowWeb.DisruptionV2ViewLive do
     end
   end
 
+  defp assign_disruption(socket, disruption) do
+    socket
+    |> assign(:disruption, disruption)
+    |> assign(:overlaps, Disruptions.list_overlaps(disruption))
+  end
+
   defp apply_action(socket, :show, %{"id" => id}) do
     socket
     |> assign(:page_title, "Show Disruption v2")
     |> assign(:title, "view disruption")
-    |> assign(:disruption, Disruptions.get_disruption_v2!(id))
+    |> assign_disruption(Disruptions.get_disruption_v2!(id))
     |> assign(:editing, false)
   end
 
@@ -203,7 +211,7 @@ defmodule ArrowWeb.DisruptionV2ViewLive do
     socket
     |> assign(:title, "edit disruption")
     |> assign(:page_title, "Edit Disruption v2")
-    |> assign(:disruption, disruption)
+    |> assign_disruption(disruption)
     |> assign(:editing, disruption)
   end
 
@@ -213,7 +221,7 @@ defmodule ArrowWeb.DisruptionV2ViewLive do
     socket
     |> assign(:page_title, "New Disruption v2")
     |> assign(:title, "create disruption")
-    |> assign(:disruption, disruption)
+    |> assign_disruption(disruption)
     |> assign(:editing, disruption)
   end
 
@@ -223,7 +231,7 @@ defmodule ArrowWeb.DisruptionV2ViewLive do
     socket
     |> assign(:title, "edit disruption")
     |> assign(:page_title, "Edit Disruption v2")
-    |> assign(:disruption, disruption)
+    |> assign_disruption(disruption)
     |> assign(:editing, Limit.new(disruption_id: disruption.id))
   end
 
@@ -234,7 +242,7 @@ defmodule ArrowWeb.DisruptionV2ViewLive do
     socket
     |> assign(:title, "edit disruption")
     |> assign(:page_title, "Edit Disruption v2")
-    |> assign(:disruption, disruption)
+    |> assign_disruption(disruption)
     |> assign(:editing, limit)
   end
 
@@ -245,7 +253,7 @@ defmodule ArrowWeb.DisruptionV2ViewLive do
     socket
     |> assign(:title, "edit disruption")
     |> assign(:page_title, "Edit Disruption v2")
-    |> assign(:disruption, disruption)
+    |> assign_disruption(disruption)
     |> assign(:editing, limit)
   end
 
@@ -256,7 +264,7 @@ defmodule ArrowWeb.DisruptionV2ViewLive do
     socket
     |> assign(:title, "edit disruption")
     |> assign(:page_title, "Edit Disruption v2")
-    |> assign(:disruption, disruption)
+    |> assign_disruption(disruption)
     |> assign(:editing, hastus_export)
   end
 
@@ -267,7 +275,7 @@ defmodule ArrowWeb.DisruptionV2ViewLive do
     socket
     |> assign(:title, "edit disruption")
     |> assign(:page_title, "Edit Disruption v2")
-    |> assign(:disruption, disruption)
+    |> assign_disruption(disruption)
     |> assign(:editing, hastus_export)
   end
 
@@ -278,7 +286,7 @@ defmodule ArrowWeb.DisruptionV2ViewLive do
     socket
     |> assign(:title, "edit disruption")
     |> assign(:page_title, "Edit Disruption v2")
-    |> assign(:disruption, disruption)
+    |> assign_disruption(disruption)
     |> assign(:editing, trainsformer_export)
   end
 
@@ -289,7 +297,7 @@ defmodule ArrowWeb.DisruptionV2ViewLive do
     socket
     |> assign(:title, "edit disruption")
     |> assign(:page_title, "Edit Disruption v2")
-    |> assign(:disruption, disruption)
+    |> assign_disruption(disruption)
     |> assign(:editing, trainsformer_export)
   end
 
@@ -300,7 +308,7 @@ defmodule ArrowWeb.DisruptionV2ViewLive do
     socket
     |> assign(:title, "edit disruption")
     |> assign(:page_title, "Edit Disruption v2")
-    |> assign(:disruption, disruption)
+    |> assign_disruption(disruption)
     |> assign(:editing, replacement_service)
   end
 
@@ -314,7 +322,7 @@ defmodule ArrowWeb.DisruptionV2ViewLive do
     socket
     |> assign(:title, "edit disruption")
     |> assign(:page_title, "Edit Disruption v2")
-    |> assign(:disruption, disruption)
+    |> assign_disruption(disruption)
     |> assign(:editing, replacement_service)
   end
 end

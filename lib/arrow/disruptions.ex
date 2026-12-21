@@ -8,6 +8,7 @@ defmodule Arrow.Disruptions do
 
   alias Arrow.Disruptions.DisruptionV2
   alias Arrow.Disruptions.Limit
+  alias Arrow.Disruptions.Overlap
   alias Arrow.Disruptions.ReplacementService
   alias Arrow.Shuttles
 
@@ -110,6 +111,25 @@ defmodule Arrow.Disruptions do
   def delete_disruption_v2(%DisruptionV2{} = disruption_v2) do
     Repo.delete(disruption_v2)
   end
+
+  @doc """
+  Returns a map from disruption ID to the IDs of other non-archived disruptions it overlaps with.
+  See `Arrow.Disruptions.Overlap`.
+  """
+  @spec list_overlaps() :: %{integer() => [integer()]}
+  def list_overlaps do
+    from(d in DisruptionV2, where: d.status != :archived, preload: ^Overlap.preloads())
+    |> Repo.all()
+    |> Overlap.find_all()
+  end
+
+  @doc """
+  Returns the IDs of other non-archived disruptions the given disruption overlaps with.
+  """
+  @spec list_overlaps(DisruptionV2.t()) :: [integer()]
+  def list_overlaps(%DisruptionV2{id: nil}), do: []
+  def list_overlaps(%DisruptionV2{status: :archived}), do: []
+  def list_overlaps(%DisruptionV2{id: id}), do: Map.get(list_overlaps(), id, [])
 
   @doc """
   Returns an `%Ecto.Changeset{}` for tracking disruption_v2 changes.
