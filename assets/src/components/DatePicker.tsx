@@ -21,9 +21,10 @@ const parseDate = (date: string | null): Date | null => {
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
   ? Omit<T, K>
   : never
-type SingleDatePickerProps = Extract<
+type DistributiveExtract<T, U> = T extends U ? T : never
+type SingleDatePickerProps = DistributiveExtract<
   ReactDatePickerProps,
-  { selectsRange?: never; selectsMultiple?: never }
+  { selectsRange?: false; selectsMultiple?: false }
 >
 type Omitted = "excludeDates" | "onChange" | "selected"
 type DatePickerProps = DistributiveOmit<SingleDatePickerProps, Omitted> & {
@@ -63,7 +64,7 @@ const DatePicker = ({
         excludeDates={
           excludeDates ? (excludeDates.map(parseDate) as Date[]) : []
         }
-        onChange={(date) => {
+        onChange={(date: Date | null) => {
           if (onChange) {
             onChange(encodeDate(date))
           } else {
