@@ -19,7 +19,7 @@
     "phoenix_live_react": "file:../deps/phoenix_live_react",
     "phoenix_live_view": "file:../deps/phoenix_live_view",
     "react": "^19.3.1",
-    "react-datepicker": "^8.10.0",
+    "react-datepicker": "^9.1.0",
     "react-dom": "^19.3.1",
     "react-leaflet": "^5.0.0",
     "react-phoenix": "file:../deps/react_phoenix",
