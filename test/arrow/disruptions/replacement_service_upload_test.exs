@@ -61,6 +61,11 @@ defmodule Arrow.Disruptions.ReplacementServiceUploadTest do
                   none found for: \
                   WKDY headways and runtimes, FRI headways and runtimes, SAT headways and runtimes, SUN headways and runtimes\
                   """
+                ]},
+               {"Unrecognized tab(s)",
+                [
+                  "S headways and runtimes",
+                  "headways and runtimes"
                 ]}
              ] =
                error
