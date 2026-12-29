@@ -144,7 +144,7 @@ defmodule Arrow.Disruptions.ReplacementServiceUpload do
         ],
         else: []
       ) ++
-        if not Enum.empty?(extra_tabs), do: [{"Unrecognized tab(s)", extra_tabs}], else: []
+        if Enum.empty?(extra_tabs), do: [], else: [{"Unrecognized tab(s)", extra_tabs}]
 
     if Enum.empty?(errors) do
       {:ok, tab_map}
