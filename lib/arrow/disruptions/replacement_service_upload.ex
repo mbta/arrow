@@ -15,6 +15,12 @@ defmodule Arrow.Disruptions.ReplacementServiceUpload do
   @saturday_tab_name "SAT headways and runtimes"
   @sunday_tab_name "SUN headways and runtimes"
 
+  @other_tab_names [
+    "Ops Summary",
+    "Direction 0 STOPS",
+    "Direction 1 STOPS"
+  ]
+
   @headers_regex [
     ~r/Start time/,
     ~r/End time/,
@@ -111,24 +117,39 @@ defmodule Arrow.Disruptions.ReplacementServiceUpload do
 
   @spec get_xlsx_tab_tids(any()) :: {:error, list(String.t())} | {:ok, map()}
   def get_xlsx_tab_tids(tab_tids) do
-    all_tabs = [@weekday_tab_name, @friday_tab_name, @saturday_tab_name, @sunday_tab_name]
+    service_tabs = [@weekday_tab_name, @friday_tab_name, @saturday_tab_name, @sunday_tab_name]
 
-    tab_map =
-      Enum.reduce(tab_tids, %{}, fn {:ok, tid}, acc ->
+    {tab_map, extra_tabs} =
+      Enum.reduce(tab_tids, {%{}, []}, fn {:ok, tid}, {tab_map, extra_tabs} ->
         name = tid |> Xlsxir.get_info(:name) |> String.trim()
 
-        if String.downcase(name) in Enum.map(all_tabs, &String.downcase/1) do
-          Map.put(acc, name, tid)
-        else
-          Xlsxir.close(tid)
-          acc
+        cond do
+          name in service_tabs ->
+            {Map.put(tab_map, name, tid), extra_tabs}
+
+          name in @other_tab_names ->
+            Xlsxir.close(tid)
+            {tab_map, extra_tabs}
+
+          true ->
+            Xlsxir.close(tid)
+            {tab_map, [name | extra_tabs]}
         end
       end)
 
-    if Enum.empty?(Map.keys(tab_map)) do
-      {:error, [{"Missing tab(s)", ["none found for: #{Enum.join(all_tabs, ", ")}"]}]}
-    else
+    errors =
+      if(Enum.empty?(tab_map),
+        do: [
+          {"Missing tab(s)", ["none found for: #{Enum.join(service_tabs, ", ")}"]}
+        ],
+        else: []
+      ) ++
+        if not Enum.empty?(extra_tabs), do: [{"Unrecognized tab(s)", extra_tabs}], else: []
+
+    if Enum.empty?(errors) do
       {:ok, tab_map}
+    else
+      {:error, errors}
     end
   end
 
