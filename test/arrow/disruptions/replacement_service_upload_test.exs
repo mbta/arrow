@@ -23,7 +23,9 @@ defmodule Arrow.Disruptions.ReplacementServiceUploadTest do
     @tag sheet: "example.xlsx"
     test "extracts the data from the upload", %{sheet: sheet} do
       data = extract_data_from_upload(%{path: "#{@xlsx_dir}/#{sheet}"})
-      assert {:ok, {:ok, %{"version" => 1, "SAT headways and runtimes" => _sheet_data}}} = data
+
+      assert {:ok, {:ok, %{"version" => 1, "SAT headways and runtimes" => _sheet_data}, []}} =
+               data
     end
 
     test "catches exceptions and returns a generic error for the user if unable to parse the upload" do
@@ -40,13 +42,7 @@ defmodule Arrow.Disruptions.ReplacementServiceUploadTest do
     @tag sheet: "example.xlsx"
     test "validates the spreadsheet tabs are present", context do
       tab_tids = get_xlsx(context)
-      assert {:ok, _tab_map} = get_xlsx_tab_tids(tab_tids)
-    end
-
-    @tag sheet: "lowercase_tabs.xlsx"
-    test "ignores case in tab names", context do
-      tab_tids = get_xlsx(context)
-      assert {:ok, _tab_map} = get_xlsx_tab_tids(tab_tids)
+      assert {:ok, _tab_map, []} = get_xlsx_tab_tids(tab_tids)
     end
 
     @tag sheet: "no_valid_tabs.xlsx"
@@ -61,9 +57,32 @@ defmodule Arrow.Disruptions.ReplacementServiceUploadTest do
                   none found for: \
                   WKDY headways and runtimes, FRI headways and runtimes, SAT headways and runtimes, SUN headways and runtimes\
                   """
+                ]},
+               {"Unrecognized tab(s)",
+                [
+                  "S headways and runtimes",
+                  "headways and runtimes"
                 ]}
              ] =
                error
+    end
+
+    @tag sheet: "misspelled_tab.xlsx"
+    test "warning if spreadsheet has unrecognized tab", context do
+      tab_tids = get_xlsx(context)
+      assert {:ok, _, warnings} = get_xlsx_tab_tids(tab_tids)
+
+      assert [
+               {"Missing tab(s)",
+                [
+                  """
+                  none found for: \
+                  WKDY headways and runtimes, FRI headways and runtimes\
+                  """
+                ]},
+               {"Unrecognized tab(s)", ["WKD headways and runtimes"]}
+             ] =
+               warnings
     end
   end
 

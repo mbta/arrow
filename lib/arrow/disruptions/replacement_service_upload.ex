@@ -15,6 +15,12 @@ defmodule Arrow.Disruptions.ReplacementServiceUpload do
   @saturday_tab_name "SAT headways and runtimes"
   @sunday_tab_name "SUN headways and runtimes"
 
+  @other_tab_names [
+    "Ops Summary",
+    "Direction 0 STOPS",
+    "Direction 1 STOPS"
+  ]
+
   @headers_regex [
     ~r/Start time/,
     ~r/End time/,
@@ -43,20 +49,22 @@ defmodule Arrow.Disruptions.ReplacementServiceUpload do
   @type error_details :: list(String.t())
   @type rescued_exception_error :: {:ok, {:error, list({error_message(), []})}}
 
+  @type error :: {error_message(), error_details()}
+
   @doc """
   Parses a shuttle replacement service xlsx worksheet and returns a list of data
   Includes a rescue clause to catch errors while parsing user-provided data
   """
   @spec extract_data_from_upload(%{:path => binary()}) ::
-          {:ok, {:error, list({error_message, error_details})} | {:ok, versioned_data()}}
+          {:ok, {:error, list(error)} | {:ok, versioned_data(), list(error)}}
           | rescued_exception_error()
   def extract_data_from_upload(%{path: xlsx_path}) do
     with tids when is_list(tids) <- Xlsxir.multi_extract(xlsx_path),
-         {:ok, tab_map} <- get_xlsx_tab_tids(tids),
+         {:ok, tab_map, warnings} <- get_xlsx_tab_tids(tids),
          {:ok, tabs} <- get_tabs(tab_map),
          {:ok, data} <- parse_tabs(tabs),
          {:ok, versioned_data} <- add_version(data) do
-      {:ok, {:ok, versioned_data}}
+      {:ok, {:ok, versioned_data, warnings}}
     else
       {:error, error} ->
         {:ok, {:error, [{format_warning(), []} | error |> Enum.map(&error_to_error_message/1)]}}
@@ -109,26 +117,44 @@ defmodule Arrow.Disruptions.ReplacementServiceUpload do
     {:ok, data |> Enum.into(%{"version" => @version})}
   end
 
-  @spec get_xlsx_tab_tids(any()) :: {:error, list(String.t())} | {:ok, map()}
+  @spec get_xlsx_tab_tids(any()) :: {:error, list(error)} | {:ok, map(), list(error)}
   def get_xlsx_tab_tids(tab_tids) do
-    all_tabs = [@weekday_tab_name, @friday_tab_name, @saturday_tab_name, @sunday_tab_name]
+    service_tabs = [@weekday_tab_name, @friday_tab_name, @saturday_tab_name, @sunday_tab_name]
 
-    tab_map =
-      Enum.reduce(tab_tids, %{}, fn {:ok, tid}, acc ->
+    {tab_map, extra_tabs} =
+      Enum.reduce(tab_tids, {%{}, []}, fn {:ok, tid}, {tab_map, extra_tabs} ->
         name = tid |> Xlsxir.get_info(:name) |> String.trim()
 
-        if String.downcase(name) in Enum.map(all_tabs, &String.downcase/1) do
-          Map.put(acc, name, tid)
-        else
-          Xlsxir.close(tid)
-          acc
+        cond do
+          name in service_tabs ->
+            {Map.put(tab_map, name, tid), extra_tabs}
+
+          name in @other_tab_names ->
+            Xlsxir.close(tid)
+            {tab_map, extra_tabs}
+
+          true ->
+            Xlsxir.close(tid)
+            {tab_map, [name | extra_tabs]}
         end
       end)
 
-    if Enum.empty?(Map.keys(tab_map)) do
-      {:error, [{"Missing tab(s)", ["none found for: #{Enum.join(all_tabs, ", ")}"]}]}
+    missing_tabs = service_tabs |> Enum.reject(&Map.has_key?(tab_map, &1))
+
+    missing_tabs_warning =
+      if Enum.empty?(missing_tabs),
+        do: [],
+        else: [{"Missing tab(s)", ["none found for: #{Enum.join(missing_tabs, ", ")}"]}]
+
+    unrecognized_tabs_warning =
+      if Enum.empty?(extra_tabs), do: [], else: [{"Unrecognized tab(s)", extra_tabs}]
+
+    errors_and_warnings = missing_tabs_warning ++ unrecognized_tabs_warning
+
+    if Enum.empty?(tab_map) do
+      {:error, errors_and_warnings}
     else
-      {:ok, tab_map}
+      {:ok, tab_map, errors_and_warnings}
     end
   end
 

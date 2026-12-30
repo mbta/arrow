@@ -98,6 +98,25 @@ defmodule ArrowWeb.EditReplacementServiceForm do
                   </aside>
                 </div>
               <% end %>
+              <%= if not Enum.empty?(@warnings) do %>
+                <div :for={{message, errors} <- @warnings}>
+                  <aside role="alert" class="alert alert-warning">
+                    <h4 class="alert-heading">{message}</h4>
+                    <ul :for={{tab, error} <- errors}>
+                      <%= if is_list(error) do %>
+                        <li>{tab}</li>
+                        <ul>
+                          <%= for suberror <- error do %>
+                            <li>{suberror}</li>
+                          <% end %>
+                        </ul>
+                      <% else %>
+                        <li>{tab}: {error}</li>
+                      <% end %>
+                    </ul>
+                  </aside>
+                </div>
+              <% end %>
             </div>
           </div>
           <div class="row">
@@ -136,6 +155,7 @@ defmodule ArrowWeb.EditReplacementServiceForm do
       socket
       |> assign(assigns)
       |> assign(:errors, [])
+      |> assign(:warnings, [])
       |> assign(:form, form)
       |> allow_upload(:replacement_service,
         accept: ~w(.xlsx),
@@ -220,7 +240,7 @@ defmodule ArrowWeb.EditReplacementServiceForm do
     false
   end
 
-  defp update_form_with_workbook_data(socket, data, client_name) do
+  defp update_form_with_workbook_data(socket, data, warnings, client_name) do
     case Jason.encode_to_iodata(data) do
       {:ok, iodata} ->
         changeset = socket.assigns.form.source
@@ -233,7 +253,10 @@ defmodule ArrowWeb.EditReplacementServiceForm do
         socket =
           socket
           |> put_flash(:info, "Successfully uploaded replacement service workbook")
-          |> assign(form: to_form(changeset, action: :validate))
+          |> assign(
+            form: to_form(changeset, action: :validate),
+            warnings: [{"Warnings on upload from #{client_name}", warnings}]
+          )
 
         {:noreply, socket}
 
@@ -243,7 +266,7 @@ defmodule ArrowWeb.EditReplacementServiceForm do
   end
 
   defp handle_progress(:replacement_service, entry, socket) do
-    socket = socket |> clear_flash() |> assign(errors: [])
+    socket = socket |> clear_flash() |> assign(errors: [], warnings: [])
 
     if entry.done? do
       %UploadEntry{client_name: client_name} = entry
@@ -256,8 +279,8 @@ defmodule ArrowWeb.EditReplacementServiceForm do
         {:error, errors} ->
           {:noreply, assign(socket, errors: [{"Failed to upload from #{client_name}", errors}])}
 
-        {:ok, data} ->
-          update_form_with_workbook_data(socket, data, client_name)
+        {:ok, data, warnings} ->
+          update_form_with_workbook_data(socket, data, warnings, client_name)
       end
     else
       {:noreply, socket}
