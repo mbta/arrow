@@ -137,14 +137,15 @@ defmodule Arrow.Disruptions.ReplacementServiceUpload do
         end
       end)
 
-    errors =
-      if(Enum.empty?(tab_map),
-        do: [
-          {"Missing tab(s)", ["none found for: #{Enum.join(service_tabs, ", ")}"]}
-        ],
+    missing_tabs_error =
+      if Enum.empty?(tab_map),
+        do: [{"Missing tab(s)", "none found for: #{Enum.join(service_tabs, ", ")}"}],
         else: []
-      ) ++
-        if Enum.empty?(extra_tabs), do: [], else: [{"Unrecognized tab(s)", extra_tabs}]
+
+    unrecognized_tabs_error =
+      if Enum.empty?(extra_tabs), do: [], else: [{"Unrecognized tab(s)", extra_tabs}]
+
+    errors = missing_tabs_error ++ unrecognized_tabs_error
 
     if Enum.empty?(errors) do
       {:ok, tab_map}
