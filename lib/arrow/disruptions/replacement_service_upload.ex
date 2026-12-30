@@ -144,7 +144,7 @@ defmodule Arrow.Disruptions.ReplacementServiceUpload do
     missing_tabs_warning =
       if Enum.empty?(missing_tabs),
         do: [],
-        else: [{"Missing tab(s)", "none found for: #{Enum.join(missing_tabs, ", ")}"}]
+        else: [{"Missing tab(s)", ["none found for: #{Enum.join(missing_tabs, ", ")}"]}]
 
     unrecognized_tabs_warning =
       if Enum.empty?(extra_tabs), do: [], else: [{"Unrecognized tab(s)", extra_tabs}]
