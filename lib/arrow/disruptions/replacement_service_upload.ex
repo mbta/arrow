@@ -49,20 +49,22 @@ defmodule Arrow.Disruptions.ReplacementServiceUpload do
   @type error_details :: list(String.t())
   @type rescued_exception_error :: {:ok, {:error, list({error_message(), []})}}
 
+  @type error :: {error_message(), error_details()}
+
   @doc """
   Parses a shuttle replacement service xlsx worksheet and returns a list of data
   Includes a rescue clause to catch errors while parsing user-provided data
   """
   @spec extract_data_from_upload(%{:path => binary()}) ::
-          {:ok, {:error, list({error_message, error_details})} | {:ok, versioned_data()}}
+          {:ok, {:error, list(error)} | {:ok, versioned_data(), list(error)}}
           | rescued_exception_error()
   def extract_data_from_upload(%{path: xlsx_path}) do
     with tids when is_list(tids) <- Xlsxir.multi_extract(xlsx_path),
-         {:ok, tab_map} <- get_xlsx_tab_tids(tids),
+         {:ok, tab_map, warnings} <- get_xlsx_tab_tids(tids),
          {:ok, tabs} <- get_tabs(tab_map),
          {:ok, data} <- parse_tabs(tabs),
          {:ok, versioned_data} <- add_version(data) do
-      {:ok, {:ok, versioned_data}}
+      {:ok, {:ok, versioned_data, warnings}}
     else
       {:error, error} ->
         {:ok, {:error, [{format_warning(), []} | error |> Enum.map(&error_to_error_message/1)]}}
@@ -115,7 +117,7 @@ defmodule Arrow.Disruptions.ReplacementServiceUpload do
     {:ok, data |> Enum.into(%{"version" => @version})}
   end
 
-  @spec get_xlsx_tab_tids(any()) :: {:error, list(String.t())} | {:ok, map()}
+  @spec get_xlsx_tab_tids(any()) :: {:error, list(error)} | {:ok, map(), list(error)}
   def get_xlsx_tab_tids(tab_tids) do
     service_tabs = [@weekday_tab_name, @friday_tab_name, @saturday_tab_name, @sunday_tab_name]
 
@@ -137,20 +139,22 @@ defmodule Arrow.Disruptions.ReplacementServiceUpload do
         end
       end)
 
-    missing_tabs_error =
-      if Enum.empty?(tab_map),
-        do: [{"Missing tab(s)", "none found for: #{Enum.join(service_tabs, ", ")}"}],
-        else: []
+    missing_tabs = service_tabs |> Enum.reject(&Map.has_key?(tab_map, &1))
 
-    unrecognized_tabs_error =
+    missing_tabs_warning =
+      if Enum.empty?(missing_tabs),
+        do: [],
+        else: [{"Missing tab(s)", "none found for: #{Enum.join(missing_tabs, ", ")}"}]
+
+    unrecognized_tabs_warning =
       if Enum.empty?(extra_tabs), do: [], else: [{"Unrecognized tab(s)", extra_tabs}]
 
-    errors = missing_tabs_error ++ unrecognized_tabs_error
+    errors_and_warnings = missing_tabs_warning ++ unrecognized_tabs_warning
 
-    if Enum.empty?(errors) do
-      {:ok, tab_map}
+    if Enum.empty?(tab_map) do
+      {:error, errors_and_warnings}
     else
-      {:error, errors}
+      {:ok, tab_map, errors_and_warnings}
     end
   end
 
