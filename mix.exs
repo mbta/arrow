@@ -49,7 +49,7 @@ defmodule Arrow.MixProject do
   def deps do
     [
       {:excellent_migrations, "~> 0.1", only: [:dev, :test], runtime: false},
-      {:typed_ecto_schema, "~> 0.4.3"},
+      {:typed_ecto_schema, "~> 0.5.0"},
       {:ex_doc, "~> 0.40.4", only: :dev, runtime: false, warn_if_outdated: true},
       {:configparser_ex, "~> 5.0", only: :dev},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
